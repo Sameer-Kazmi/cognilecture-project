@@ -3,13 +3,17 @@ import { useParams, Link } from "react-router-dom";
 import PageHeader from "../components/layout/PageHeader";
 import Card from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
-import MetricChip from "../components/ui/MetricChip";
-import ProgressBar from "../components/ui/ProgressBar";
 import Button from "../components/ui/Button";
 import Spinner from "../components/ui/Spinner";
 import EmptyState from "../components/ui/EmptyState";
 import { useToast } from "../hooks/useToast";
 import api from "../api/client";
+
+const DIFFICULTY_LEVELS = [
+  { value: "easy", label: "Easy" },
+  { value: "medium", label: "Medium" },
+  { value: "hard", label: "Hard" },
+];
 
 export default function QuizView() {
   const { id } = useParams();
@@ -18,18 +22,8 @@ export default function QuizView() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [biometrics, setBiometrics] = useState(null);
-  const [adapting, setAdapting] = useState(false);
+  const [regeneratingDiff, setRegeneratingDiff] = useState(null);
   const { showToast } = useToast();
-
-  const fetchBiometrics = useCallback(async () => {
-    try {
-      const res = await api.get("/system/biometrics");
-      setBiometrics(res.data);
-    } catch (err) {
-      console.error("Failed to fetch biometrics:", err);
-    }
-  }, []);
 
   const fetchQuiz = useCallback(async () => {
     try {
@@ -49,43 +43,13 @@ export default function QuizView() {
 
   useEffect(() => {
     fetchQuiz();
-    fetchBiometrics();
-    const bioTimer = setInterval(fetchBiometrics, 3000);
-    return () => clearInterval(bioTimer);
-  }, [fetchQuiz, fetchBiometrics]);
+  }, [fetchQuiz]);
 
-  const handleSimulateState = async (state) => {
+  const handleRegenerateQuiz = async (difficulty) => {
+    if (regeneratingDiff) return; // ignore clicks while a generation is running
+    setRegeneratingDiff(difficulty);
     try {
-      await api.post("/system/biometrics/simulate", { state });
-      showToast(`Biometric sensor mode switched to: ${state}`, "info");
-      await fetchBiometrics();
-    } catch (err) {
-      console.error("Failed to switch sensor mode:", err);
-      showToast("Failed to switch biometric sensor mode.", "error");
-    }
-  };
-
-  const handleToggleCamera = async () => {
-    const targetEnabled = biometrics?.ppg_state === "disabled";
-    try {
-      await api.post("/system/biometrics/camera", { enabled: targetEnabled });
-      showToast(
-        targetEnabled
-          ? "Webcam rPPG reader enabled - allow a few seconds to warm up"
-          : "Webcam rPPG reader disabled - emulated heart rate active",
-        "info"
-      );
-      await fetchBiometrics();
-    } catch (err) {
-      console.error("Failed to toggle webcam reader:", err);
-      showToast("Failed to toggle webcam rPPG reader.", "error");
-    }
-  };
-
-  const handleAdaptQuiz = async (difficulty = null) => {
-    setAdapting(true);
-    try {
-      const res = await api.post(`/lectures/${id}/quiz/adapt`, { difficulty });
+      const res = await api.post(`/lectures/${id}/quiz/regenerate`, { difficulty });
       let parsed = res.data.quiz.questions;
       if (typeof parsed === "string") {
         parsed = JSON.parse(parsed);
@@ -93,16 +57,13 @@ export default function QuizView() {
       setQuizData(parsed);
       setUserAnswers({});
       setSubmitted(false);
-      showToast(
-        `Quiz paper adapted to ${res.data.difficulty || "new"} difficulty based on cognitive load!`,
-        "success"
-      );
-      await fetchBiometrics();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast(`Quiz regenerated at ${res.data.difficulty || difficulty} difficulty.`, "success");
     } catch (err) {
-      console.error("Failed to adapt quiz:", err);
-      showToast("Failed to adapt quiz paper. Please ensure LM Studio is running.", "error");
+      console.error("Failed to regenerate quiz:", err);
+      showToast("Failed to regenerate the quiz. Please ensure Ollama is running.", "error");
     } finally {
-      setAdapting(false);
+      setRegeneratingDiff(null);
     }
   };
 
@@ -133,8 +94,8 @@ export default function QuizView() {
     return (
       <div className="py-24 flex flex-col items-center justify-center text-center">
         <Spinner size="lg" className="mb-4" />
-        <h3 className="text-base font-semibold text-slate-800">Generating adaptive practice quiz...</h3>
-        <p className="text-xs text-slate-400 mt-1">Retrieving questions tailored to cognitive load</p>
+        <h3 className="text-base font-semibold text-slate-800">Generating practice quiz...</h3>
+        <p className="text-xs text-slate-400 mt-1">Preparing questions from your lecture transcript.</p>
       </div>
     );
   }
@@ -156,13 +117,6 @@ export default function QuizView() {
   const currentDiff = quizData?.difficulty || "medium";
   const score = calculateScore();
   const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
-  const isHighStress = biometrics?.stress_index_pct > 65;
-  const isLowStress = biometrics?.stress_index_pct < 35;
-  const ppgLive = biometrics?.heart_rate_source === "webcam_rppg";
-  const ppgState = biometrics?.ppg_state;
-  const ppgWarming = ppgState === "starting" || ppgState === "warming_up";
-  const cameraUnavailable = ppgState === "no_camera";
-  const cameraOff = ppgState === "disabled";
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
@@ -171,10 +125,10 @@ export default function QuizView() {
         breadcrumbs={[
           { to: "/", label: "Dashboard" },
           { to: `/lectures/${id}`, label: `Lecture #${id}` },
-          { label: "Adaptive Quiz" },
+          { label: "Practice Quiz" },
         ]}
         title="Interactive Practice Quiz"
-        subtitle="Questions dynamically generated from the lecture transcript. Cognitive stress telemetry adapts question complexity."
+        subtitle="Questions are generated from the lecture transcript. Choose a difficulty to regenerate the quiz."
         badge={
           <Badge
             variant={
@@ -201,151 +155,31 @@ export default function QuizView() {
         }
       />
 
-      {/* Biometric Cognitive Load & Stress Adaptation Banner (Option #3) */}
-      {biometrics && (
-        <Card
-          variant="default"
-          padding="md"
-          className={`border-2 transition-all duration-300 ${
-            isHighStress
-              ? "border-rose-300 bg-rose-50/40"
-              : isLowStress
-              ? "border-emerald-300 bg-emerald-50/40"
-              : "border-indigo-100 bg-gradient-to-r from-white via-indigo-50/20 to-slate-50"
-          }`}
-        >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xl">🧠</span>
-                <h3 className="font-bold text-slate-900 text-sm tracking-wide">
-                  Biometric Cognitive Load & Stress Adaptation (Option #3)
-                </h3>
-                <Badge
-                  variant={isHighStress ? "danger" : isLowStress ? "success" : "info"}
-                  size="xs"
-                  dot
-                  pulse={isHighStress}
-                >
-                  {biometrics.stress_level_label || "Optimal Focus"}
-                </Badge>
-              </div>
-
-              <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
-                Streaming PPG (heart rate), GSR (skin conductance), and EEG spectral waves steer question paper difficulty. Heart rate is measured live from the webcam via rPPG in Live mode; GSR and EEG channels come from the built-in sensor emulator.
-              </p>
-
-              {/* Stress Gauge Bar */}
-              <div className="max-w-md pt-1">
-                <ProgressBar
-                  value={biometrics.stress_index_pct || 40}
-                  min={0}
-                  max={100}
-                  variant={isHighStress ? "danger" : isLowStress ? "success" : "brand"}
-                  showLabels
-                  labelMin="0% Calm"
-                  labelMid={`Stress: ${biometrics.stress_index_pct}% • ${biometrics.adaptation_action || ""}`}
-                  labelMax="100% High"
-                />
-              </div>
-            </div>
-
-            {/* Metrics & Simulation Controls */}
-            <div className="flex flex-col items-start lg:items-end gap-2.5 shrink-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <MetricChip
-                  label="PPG HR"
-                  value={biometrics.heart_rate_bpm ?? "--"}
-                  unit="BPM"
-                  variant="danger"
-                  size="sm"
-                />
-                <Badge
-                  variant={ppgLive ? "success" : ppgWarming ? "info" : "neutral"}
-                  size="xs"
-                  dot
-                  pulse={ppgLive}
-                >
-                  {ppgLive
-                    ? "LIVE WEBCAM"
-                    : ppgWarming
-                    ? "CAMERA WARMING UP"
-                    : ppgState === "no_face"
-                    ? "NO FACE DETECTED"
-                    : "EMULATED"}
-                </Badge>
-                <MetricChip
-                  label="GSR"
-                  value={biometrics.gsr_microsiemens ?? "--"}
-                  unit="µS"
-                  variant="warning"
-                  size="sm"
-                />
-                <MetricChip
-                  label="EEG β/α"
-                  value={(biometrics.eeg_beta_ratio / (biometrics.eeg_alpha_ratio || 1)).toFixed(2)}
-                  variant="brand"
-                  size="sm"
-                />
-              </div>
-
-              {/* Sensor Mode & Camera Controls */}
-              <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                <span className="text-[11px] text-slate-400 font-medium mr-1">Sensors:</span>
-                <Button
-                  variant={biometrics.simulated_state === "LIVE" ? "success" : "secondary"}
-                  size="xs"
-                  onClick={() => handleSimulateState("LIVE")}
-                  title="Use the real webcam heart-rate reading (GSR/EEG remain emulated)"
-                >
-                  📷 Live
-                </Button>
-                <Button
-                  variant={biometrics.simulated_state === "LOW_STRESS" ? "success" : "secondary"}
-                  size="xs"
-                  onClick={() => handleSimulateState("LOW_STRESS")}
-                >
-                  😌 Low Stress
-                </Button>
-                <Button
-                  variant={biometrics.simulated_state === "NORMAL" ? "primary" : "secondary"}
-                  size="xs"
-                  onClick={() => handleSimulateState("NORMAL")}
-                >
-                  😐 Moderate
-                </Button>
-                <Button
-                  variant={biometrics.simulated_state === "HIGH_STRESS" ? "danger" : "secondary"}
-                  size="xs"
-                  onClick={() => handleSimulateState("HIGH_STRESS")}
-                >
-                  😰 High Stress
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  onClick={handleToggleCamera}
-                  disabled={cameraUnavailable}
-                  title="Webcam rPPG reader switch — frames are processed in memory and never stored"
-                >
-                  {cameraUnavailable ? "📷 No Camera" : cameraOff ? "📷 Camera Off" : "📷 Camera On"}
-                </Button>
-
-                <Button
-                  variant="primary"
-                  size="xs"
-                  loading={adapting}
-                  onClick={() => handleAdaptQuiz()}
-                  className="ml-1"
-                >
-                  ⚡ Adapt Paper
-                </Button>
-              </div>
-            </div>
+      {/* Difficulty Selector - always available, before and after submission */}
+      <Card variant="default" padding="md" className="border border-slate-200 bg-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm tracking-wide">Quiz Difficulty</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Pick a level to generate a fresh set of questions. Your current answers will be reset.
+            </p>
           </div>
-        </Card>
-      )}
+          <div className="flex items-center gap-2 shrink-0">
+            {DIFFICULTY_LEVELS.map(({ value, label }) => (
+              <Button
+                key={value}
+                variant={currentDiff === value ? "primary" : "outline"}
+                size="sm"
+                loading={regeneratingDiff === value}
+                disabled={regeneratingDiff !== null}
+                onClick={() => handleRegenerateQuiz(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </Card>
 
       {/* Post-Submission Score Summary Card */}
       {submitted && (
@@ -381,9 +215,6 @@ export default function QuizView() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
                 Retake Quiz
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleAdaptQuiz()}>
-                ⚡ Adapt to Current Stress
               </Button>
             </div>
           </div>

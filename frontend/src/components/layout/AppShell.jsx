@@ -41,7 +41,7 @@ export default function AppShell({ children }) {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium hidden md:block">
-                On-Device Speech ASR • RL Thermal Governor • Biometric Quiz
+                On-Device Speech ASR • RL Thermal Governor • Quiz Difficulty Controls
               </p>
             </div>
           </Link>

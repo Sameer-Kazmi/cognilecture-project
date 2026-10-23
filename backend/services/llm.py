@@ -157,18 +157,21 @@ def generate_diagrams(transcript: str) -> str:
 
 def generate_quiz(transcript: str, difficulty: str = "medium") -> str:
     difficulty_instructions = {
-        "easy": (
-            "Target Difficulty: BEGINNER / FOUNDATIONAL (High Student Stress Mitigation). "
-            "Focus on direct recall, basic definitions, clear distinguishing facts, and encouraging questions."
-        ),
-        "medium": (
-            "Target Difficulty: INTERMEDIATE (Balanced Cognitive Load). "
-            "Focus on understanding core mechanics, comparisons, and typical use cases."
-        ),
-        "hard": (
-            "Target Difficulty: ADVANCED / CHALLENGING (Optimal Student Focus). "
-            "Focus on deep analytical reasoning, edge cases, trade-offs, and critical problem solving."
-        ),
+    "easy": (
+        "Target Difficulty: BEGINNER / FOUNDATIONAL. "
+        "Focus on direct recall, basic definitions, clear distinguishing facts, "
+        "and straightforward questions."
+    ),
+    "medium": (
+        "Target Difficulty: INTERMEDIATE. "
+        "Focus on understanding core concepts, comparisons, explanations, "
+        "and typical use cases."
+    ),
+    "hard": (
+        "Target Difficulty: ADVANCED / CHALLENGING. "
+        "Focus on deeper analytical reasoning, edge cases, trade-offs, "
+        "and multi-step problem solving."
+    ),
     }
     diff_note = difficulty_instructions.get(
         difficulty.lower(), difficulty_instructions["medium"]
