@@ -24,15 +24,18 @@ from services.cleaner import clean_markdown_notes, sanitize_mermaid
 
 def get_model_name() -> str:
     """
-    Dynamically governs model selection via Reinforcement Learning agent
-    based on physical hardware temperature.
+    Select an Ollama model using the thermal agent's current state.
+
+    The current temperature value is estimated rather than read from a
+    hardware temperature sensor. The agent selects between the configured
+    primary and compact Ollama models.
     """
     decision = thermal_agent.select_model()
     model = decision["selected_model"]
     temp = decision["telemetry"]["primary_temp_c"]
     risk = decision["telemetry"]["throttling_risk"]
     print(
-        f"[Thermal RL Governor] Hardware Temp: {temp} C | Status: {risk} | "
+        f"[Thermal Model Selector] Estimated Temp: {temp} C | Status: {risk} | "
         f"Dispatched: {model} ({decision['model_tier']})",
         flush=True,
     )

@@ -1,249 +1,281 @@
-# AI Lecture Video Analyzer & Smart Edge Study Suite
+# CogniLecture
 
-> **An on-device, privacy-preserving AI pipeline that transforms long lecture recordings into structured Markdown study notes, Mermaid.js process diagrams, adaptive practice quizzes, and interactive RAG chat tutors — powered by local LLMs with zero API costs.**
+**An AI-powered multimodal learning intelligence system** that transforms
+educational lecture videos into structured, study-ready materials.
 
----
+CogniLecture combines speech transcription, slide-text extraction, local
+LLM generation, retrieval-augmented chat, quizzes, and PDF export in a
+React web interface backed by FastAPI.
 
-## Overview
+## Features
 
-**AI Lecture Video Analyzer** is a multi-modal edge application designed to process video and audio lectures locally on commodity consumer hardware. By combining **FastAPI**, **faster-whisper**, **EasyOCR**, **FAISS vector search**, and local LLMs via **LM Studio**, the system delivers an end-to-end learning suite while keeping all student data and lecture media strictly on your machine.
-
-In addition to core study material synthesis, the suite incorporates **Edge Hardware Governors** that adapt computational workloads based on real-time ACPI thermal zone sensors, battery discharge levels, and biometric student stress metrics.
-
----
-
-## Key Features
-
-- **Automated Video & Audio Ingestion**: Downloads YouTube lectures or processes local video files via `yt-dlp` and extracts 16kHz mono WAV audio with `ffmpeg`.
-- **Fast Local Speech-to-Text**: High-throughput transcription powered by `faster-whisper` (int8 quantization with multi-threaded CPU execution).
-- **Computer Vision Slide Extraction**: Automatically detects scene transitions using `PySceneDetect` and extracts text from lecture slides and blackboards with `EasyOCR`.
-- **Structured Markdown Notes**: Formats lecture transcriptions and slide visual text into organized study notes with clear headings, bullet points, and markdown tables.
-- **Process Flowchart Generation**: Extracts sequential workflows, algorithms, and system architectures from lecture transcripts into interactive **Mermaid.js** diagrams.
-- **Adaptive Practice Quizzes**: Generates 5–10 question MCQ quizzes tailored to beginner, intermediate, or advanced cognitive loads.
-- **Interactive RAG Tutor Chat**: Ask questions grounded in lecture content using a local `FAISS` vector index and `sentence-transformers` embeddings (`all-MiniLM-L6-v2`).
-- **High-Fidelity PDF Export**: Exports lecture notes into styled, publication-ready PDFs via `Pandoc` and headless browser rendering.
-
----
-
-## Edge Hardware Extensions
-
-### 1. ACPI Thermal RL Governor (Option #2)
-- Continuously polls physical ACPI thermal sensors (`\_tz.core_acpi`, `\_tz.die_est`) and CPU load via `psutil`.
-- Implements a **Reinforcement Learning (Q-learning) Agent** that observes physical silicon temperatures and dynamically shifts between a full-precision model (`qwen2.5-3b-instruct`) during safe temperatures (<60°C) and compact quantized model tiers during elevated thermal throttling (>=75°C).
-- Features interactive simulation controls:
-  - **Simulate Thermal Throttling Spike**: Instantly injects an 82.5°C critical spike to demonstrate the RL agent's dynamic fallback policy.
-  - **Run Real Hardware Stress Test**: Generates genuine multi-threaded matrix multiplication operations on CPU cores to physically heat up silicon hardware.
-
-### 2. Battery Discharge & Dynamic Silicon Core Affinity Governor (Option #8)
-- Monitors battery capacity, charging status, and remaining runtime.
-- **Dynamic Core Affinity**: Dynamically binds compute-heavy Whisper/OCR workloads to high-efficiency or performance silicon cores.
-- **Predictive Power-Gating**: Evaluates energy requirements before execution; under critical battery levels (<20%), automatically suppresses heavy visual OCR tasks to guarantee quiz generation and PDF export before battery shutdown.
-
-### 3. Display Output Frame Buffer Grabber (Option #5)
-- Emulates hardware-level smart-board capture cards and display buffer feeds.
-- Computes perceptual frame hashes (pHash) and SSIM metrics to detect slide advances in real-time, eliminating redundant frames while streaming captured keyframes into an interactive lightbox inspector.
-
-### 4. Biometric Cognitive Load Adaptive Quiz Engine (Option #3)
-- Measures heart rate live from the laptop webcam via remote photoplethysmography (rPPG); GSR skin conductance and EEG $\alpha/\beta/\theta$ ratios come from the built-in sensor emulator (standard laptops carry no such sensors).
-- Dynamically adapts quiz difficulty (Beginner Recall vs. Analytical Reasoning) based on the student's live cognitive load.
-- Camera frames are processed in memory only (face-region colour averages) and never stored; the reader can be switched off from the quiz view or via `POST /system/biometrics/camera`.
-
----
+- **Lecture ingestion:** Submit a YouTube lecture URL for processing using
+  `yt-dlp` and FFmpeg.
+- **Speech transcription:** Transcribe lecture audio locally with
+  `faster-whisper`.
+- **Slide-text extraction:** Detect video scenes and extract visible text
+  using PySceneDetect and EasyOCR.
+- **Structured study notes:** Generate organized Markdown notes from
+  transcript and extracted slide text using a local Ollama model.
+- **Diagrams:** Generate Mermaid flowcharts when the lecture content
+  contains a suitable process, workflow, or hierarchy.
+- **Practice quizzes:** Generate multiple-choice questions and regenerate
+  a quiz at a selected difficulty.
+- **Lecture chat:** Ask follow-up questions using transcript retrieval
+  with Sentence Transformers and FAISS.
+- **PDF export:** Export generated lecture notes to PDF.
+- **Local persistence:** Store lecture and generated-content records in
+  SQLite.
+- **Thermal-aware model selection:** The thermal agent chooses between
+  configured Ollama models using its current estimated thermal state.
+  The displayed temperature is an estimate, not a hardware sensor reading.
 
 ## System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client["Frontend (React 19 + Tailwind v4 + Vite)"]
-        UI["Modern UI / AppShell"]
-        Dash["Lecture Ingestion Hero"]
-        Cards["Processed Lectures Grid"]
-        NotesView["Markdown & Mermaid View"]
-        QuizView["Adaptive Quiz & Biometric Gauge"]
-        Chat["RAG AI Lecture Tutor"]
-        Tele["Hardware Governors Telemetry"]
-    end
+    User["User submits a lecture URL"] --> Frontend["React + Vite frontend"]
+    Frontend --> API["FastAPI backend"]
 
-    subgraph Server["Backend (FastAPI + SQLite)"]
-        API["REST Endpoints (/analyze, /chat, /lectures)"]
-        Ingest["yt-dlp & FFmpeg Ingestion"]
-        Whisper["faster-whisper ASR (int8)"]
-        Vision["EasyOCR & SceneDetect"]
-        RAG["FAISS Vector Store & MiniLM"]
-        Export["Pandoc & Headless PDF Engine"]
-        Gov["Thermal RL & Battery Governors"]
-        DB[(SQLite Database)]
-    end
+    API --> Ingestion["yt-dlp + FFmpeg"]
+    Ingestion --> Audio["Extracted lecture audio"]
+    Ingestion --> Video["Lecture video frames"]
 
-    subgraph LLM["Local Inference (LM Studio Server)"]
-        LMS["LM Studio Local Server (Port 1234)"]
-        Model["Qwen 2.5 3B Instruct (CUDA / Metal / CPU)"]
-    end
+    Audio --> ASR["faster-whisper"]
+    Video --> OCR["Scene detection + EasyOCR"]
 
-    UI --> API
-    API --> Ingest --> Whisper --> DB
-    Ingest --> Vision --> DB
-    Whisper --> RAG
-    API --> Gov
-    API --> Export
-    API --> LMS
-    LMS --> Model
+    ASR --> Context["Transcript and slide text"]
+    OCR --> Context
+
+    Context --> LLM["Local Ollama inference"]
+    LLM --> Notes["Structured Markdown notes"]
+    LLM --> Diagrams["Mermaid diagrams"]
+    LLM --> Quiz["Multiple-choice quiz"]
+
+    Context --> Retrieval["Sentence Transformers + FAISS"]
+    Retrieval --> Chat["Lecture-context chat"]
+
+    API <--> DB[("SQLite database")]
+    Notes --> Export["PDF export"]
+    API --> Thermal["Thermal-aware model selection"]
+    Thermal --> LLM
 ```
-
----
 
 ## Project Structure
 
 ```text
-ai-proj/
+cognilecture/
+├── .gitignore
+├── README.md
 ├── backend/
+│   ├── .env.example
+│   ├── config.py
+│   ├── database.py
+│   ├── main.py
 │   ├── models/
 │   │   ├── __init__.py
-│   │   └── models.py                 # SQLite ORM models (Lectures, Notes, Quizzes, ChatLogs)
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── auth.py                   # Authentication utilities
-│   │   ├── biometric_adaptive.py     # Biometric EEG/PPG/GSR cognitive load engine
-│   │   ├── charts.py                 # Matplotlib trend generation
-│   │   ├── cleaner.py                # Markdown unwrapping & Mermaid sanitization
-│   │   ├── export.py                 # Pandoc + Headless browser PDF generator
-│   │   ├── frame_buffer_grabber.py   # Display frame buffer capture & deduplication
-│   │   ├── ingestion.py              # yt-dlp download & ffmpeg audio extraction
-│   │   ├── llm.py                    # LM Studio client & prompt orchestration
-│   │   ├── ocr.py                    # PySceneDetect & EasyOCR slide text extraction
-│   │   ├── power_governor.py         # Battery discharge & silicon core affinity governor
-│   │   ├── rag.py                    # FAISS vector store & transcript retrieval
-│   │   ├── thermal_agent.py          # ACPI Hardware sensor & Q-learning thermal governor
-│   │   ├── transcription.py          # faster-whisper local ASR worker
-│   │   └── webcam_ppg.py             # Live webcam rPPG heart-rate reader (YuNet face lock)
-│   ├── database.py                   # SQLAlchemy connection & session manager
-│   ├── main.py                       # FastAPI application & background task router
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── api/
-│   │   │   └── client.js             # Centralized Axios client
-│   │   ├── components/
-│   │   │   ├── layout/               # AppShell, PageHeader, SectionHeader
-│   │   │   ├── lectures/             # VideoSubmitForm, LectureCard, LectureList
-│   │   │   ├── telemetry/            # ThermalGovernor, PowerGovernor, FrameGrabber
-│   │   │   ├── ui/                   # Button, Badge, Card, Modal, MetricChip, etc.
-│   │   │   ├── ChatWidget.jsx        # AI Lecture Tutor chat with auto-scroll
-│   │   │   └── MarkdownRenderer.jsx  # react-markdown + remark-gfm + charts
-│   │   ├── context/
-│   │   │   └── ToastContext.jsx      # Non-blocking notification stack
-│   │   ├── hooks/
-│   │   │   ├── useTelemetry.js       # Unified 1.5s hardware telemetry polling hook
-│   │   │   └── useToast.js
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx         # Modular main dashboard
-│   │   │   ├── LectureView.jsx       # Notes, diagrams & AI chat
-│   │   │   └── QuizView.jsx          # Biometric gauge & practice quiz
-│   │   ├── App.jsx
-│   │   ├── index.css                 # Tailwind v4 theme tokens & scrollbars
-│   │   └── main.jsx
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── vite.config.js
-├── .gitignore
-└── README.md
+│   │   └── models.py
+│   ├── requirements.txt
+│   └── services/
+│       ├── __init__.py
+│       ├── charts.py
+│       ├── cleaner.py
+│       ├── export.py
+│       ├── ingestion.py
+│       ├── llm.py
+│       ├── ocr.py
+│       ├── rag.py
+│       ├── thermal_agent.py
+│       └── transcription.py
+└── frontend/
+    ├── .env.example
+    ├── .gitignore
+    ├── .oxlintrc.json
+    ├── README.md
+    ├── index.html
+    ├── package-lock.json
+    ├── package.json
+    ├── public/
+    │   ├── favicon.svg
+    │   └── icons.svg
+    ├── scripts/
+    │   └── capture_screenshots.js
+    ├── src/
+    │   ├── App.jsx
+    │   ├── api/
+    │   │   └── client.js
+    │   ├── components/
+    │   │   ├── ChatWidget.jsx
+    │   │   ├── MarkdownRenderer.jsx
+    │   │   ├── layout/
+    │   │   │   ├── AppShell.jsx
+    │   │   │   ├── PageHeader.jsx
+    │   │   │   └── SectionHeader.jsx
+    │   │   ├── lectures/
+    │   │   │   ├── LectureCard.jsx
+    │   │   │   ├── LectureList.jsx
+    │   │   │   └── VideoSubmitForm.jsx
+    │   │   ├── telemetry/
+    │   │   │   └── ThermalGovernor.jsx
+    │   │   └── ui/
+    │   │       ├── Badge.jsx
+    │   │       ├── Button.jsx
+    │   │       ├── Card.jsx
+    │   │       ├── EmptyState.jsx
+    │   │       ├── MetricChip.jsx
+    │   │       ├── Modal.jsx
+    │   │       ├── ProgressBar.jsx
+    │   │       ├── Skeleton.jsx
+    │   │       └── Spinner.jsx
+    │   ├── context/
+    │   │   └── ToastContext.jsx
+    │   ├── hooks/
+    │   │   ├── useTelemetry.js
+    │   │   └── useToast.js
+    │   ├── index.css
+    │   ├── main.jsx
+    │   └── pages/
+    │       ├── Dashboard.jsx
+    │       ├── LectureView.jsx
+    │       └── QuizView.jsx
+    ├── tailwind.config.js
+    └── vite.config.js
 ```
 
----
+## Requirements
 
-## Installation & Setup
+- Python 3.11
+- Node.js 22 or later and npm
+- FFmpeg
+- Pandoc for PDF export
+- [Ollama](https://ollama.com/) for local LLM inference
 
-### Prerequisites
+Some machine-learning models may need to be downloaded on first use.
+You also need internet access for YouTube ingestion and model downloads.
 
-1. **Python 3.11+** installed.
-2. **Node.js 18+** & `npm` installed.
-3. **FFmpeg** installed and accessible on your system PATH (`ffmpeg -version`).
-4. **Pandoc** installed on your system PATH (`pandoc --version`).
-5. **LM Studio** installed ([lmstudio.ai](https://lmstudio.ai/)).
+## Installation and Setup
 
----
+### 1. Clone the repository
 
-### Step 1: Start LM Studio Local LLM Server
-
-1. Open **LM Studio**.
-2. Search and download **`qwen2.5-3b-instruct`** (or your preferred local model).
-3. Navigate to the **Developer / Local Server** tab (`<->` on the left sidebar).
-4. Select `qwen2.5-3b-instruct` in the top model dropdown.
-5. Toggle **Start Server** on port `1234` (enable CORS).
-
-*Alternatively, start it via CLI:*
-```powershell
-lms server start --cors --port 1234
-lms load qwen2.5-3b-instruct
+```bash
+git clone https://github.com/Sameer-Kazmi/cognilecture.git
+cd cognilecture
 ```
 
----
+### 2. Create local environment files
 
-### Step 2: Setup and Run Backend
+From the repository root:
 
-```powershell
-# Navigate to backend directory
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Edit these files if you need to customize your configuration. Do not
+commit private `.env` files.
+
+### 3. Download the Ollama models
+
+```bash
+ollama pull qwen2.5:3b
+ollama pull qwen2.5:0.5b-instruct
+```
+
+Ensure Ollama is running on its default port, `11434`. If it is not
+already running, start the service in a terminal:
+
+```bash
+ollama serve
+```
+
+Keep the service running while using CogniLecture. If Ollama is already
+running as a service or application, do not start a second instance.
+
+### 4. Install and start the backend
+
+Open a terminal in the repository root:
+
+```bash
 cd backend
-
-# Create and activate virtual environment
-python -m venv venv
-.\venv\Scripts\activate   # On Windows
-# source venv/bin/activate  # On Linux / macOS
-
-# Install dependencies
+python3.11 -m venv venv
+source venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-
-# Start FastAPI server
-$env:PYTHONIOENCODING="utf-8"
 python -m uvicorn main:app --reload --port 8000
 ```
 
-- API Swagger Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Health Check: [http://localhost:8000/health](http://localhost:8000/health)
+The backend runs at `http://localhost:8000`.
 
----
+- Interactive API documentation: `http://localhost:8000/docs`
+- OpenAPI specification: `http://localhost:8000/openapi.json`
+- Health check: `http://localhost:8000/health`
 
-### Step 3: Setup and Run Frontend
+### 5. Install and start the frontend
 
-In a separate terminal:
+Open another terminal in the repository root:
 
-```powershell
-# Navigate to frontend directory
+```bash
 cd frontend
-
-# Install Node modules
 npm install
-
-# Start Vite dev server
 npm run dev
 ```
 
-Open your browser at **[http://localhost:5173](http://localhost:5173)**.
+Open `http://localhost:5173` in your browser.
 
----
+## Environment Variables
 
-## API Endpoints Reference
+| Variable | File | Default | Purpose |
+|---|---|---|---|
+| `OLLAMA_BASE_URL` | `backend/.env` | `http://localhost:11434/v1` | OpenAI-compatible Ollama API base URL |
+| `OLLAMA_CHAT_URL` | `backend/.env` | `http://localhost:11434/api/chat` | Native Ollama chat endpoint |
+| `OLLAMA_API_KEY` | `backend/.env` | `ollama` | Local API-client compatibility value |
+| `OLLAMA_MODEL` | `backend/.env` | `qwen2.5:3b` | Primary language model |
+| `OLLAMA_COMPACT_MODEL` | `backend/.env` | `qwen2.5:0.5b-instruct` | Compact language model |
+| `WHISPER_MODEL` | `backend/.env` | `base` | Speech-recognition model size |
+| `VITE_API_BASE_URL` | `frontend/.env` | `http://localhost:8000` | Backend URL used by the frontend |
+
+Change the relevant `.env` value and restart the corresponding service
+after modifying configuration.
+
+## API Endpoints
+
+This table reflects the routes exposed by the current FastAPI application.
+See `/docs` or `/openapi.json` for request and response schemas.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Server connectivity check |
-| `POST` | `/analyze` | Submit a lecture URL for async background processing |
-| `GET` | `/lectures` | Retrieve list of all processed lectures |
-| `GET` | `/lectures/{id}/notes` | Get generated study notes & Mermaid diagram |
-| `GET` | `/lectures/{id}/quiz` | Get generated adaptive multiple-choice quiz |
-| `POST` | `/chat` | Query RAG tutor with lecture context |
-| `GET` | `/lectures/{id}/export` | Download high-fidelity PDF of lecture notes |
-| `GET` | `/system/thermal` | Live ACPI temperature, CPU load, and RL model tier |
-| `POST` | `/system/thermal/simulate-spike` | Toggle simulated 82.5°C thermal spike |
-| `POST` | `/system/thermal/physical-stress` | Toggle genuine multi-threaded CPU matrix burn |
-| `GET` | `/system/power` | Live battery capacity, runtime estimate, and affinity mask |
-| `POST` | `/system/power/simulate-discharge` | Toggle simulated critical 14% battery state |
-| `GET` | `/system/framebuffer` | Smart-board frame grabber stream metrics & snapshots |
-| `GET` | `/system/biometrics` | Student stress telemetry (heart rate live via webcam rPPG; GSR/EEG emulated) |
-| `POST` | `/system/biometrics/camera` | Enable/disable the in-memory webcam rPPG reader |
+| POST | `/analyze` | Submit a lecture for analysis |
+| POST | `/chat` | Chat with lecture content |
+| GET | `/health` | Check API health |
+| GET | `/lectures` | List stored lectures |
+| GET | `/lectures/{lecture_id}/export` | Export lecture notes as PDF |
+| GET | `/lectures/{lecture_id}/notes` | Retrieve lecture notes |
+| GET | `/lectures/{lecture_id}/quiz` | Retrieve the lecture quiz |
+| POST | `/lectures/{lecture_id}/quiz/regenerate` | Regenerate a quiz at a selected difficulty |
+| GET | `/system/thermal` | Retrieve thermal telemetry and model-selection state |
+| POST | `/system/thermal/physical-stress` | Toggle a CPU stress workload |
+| POST | `/system/thermal/simulate-spike` | Toggle a simulated thermal spike |
 
----
+## Known Limitations
+
+- **Estimated temperature:** Thermal readings are estimated from a baseline,
+  CPU load, and simulation logic. The endpoint does not currently read
+  actual laptop CPU temperature sensors. Even when a CPU stress workload
+  runs, the displayed temperature remains an estimate.
+- **Generation time:** Processing time depends on lecture length, hardware,
+  and the selected local model.
+- **Generated-content accuracy:** Transcriptions, extracted slide text,
+  notes, diagrams, and quizzes can contain errors and should be reviewed.
+- **OCR quality:** Slide-text extraction depends on video quality, contrast,
+  scene changes, and text visibility.
+- **Network access:** YouTube ingestion and first-time model downloads
+  require internet access. LLM inference is configured for local Ollama.
+- **Local persistence:** Lecture data is stored in SQLite. User accounts
+  and authentication are not currently implemented.
+- **Model availability:** Pull both configured Ollama models before use.
+  Fallback behavior can affect which model the thermal agent selects.
 
 ## License
 
-This project is licensed under the **MIT License**.
+A license file is not currently included in the tracked repository.
+Add one before distributing the project with specific license terms.
