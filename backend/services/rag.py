@@ -1,14 +1,15 @@
-import os
 import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from openai import OpenAI
 from services.llm import get_model_name, _extract_text_content
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
+from config import OLLAMA_BASE_URL, OLLAMA_API_KEY, OLLAMA_MODEL
 
-client = OpenAI(base_url=OLLAMA_BASE_URL, api_key=OLLAMA_API_KEY)
+client = OpenAI(
+    base_url=OLLAMA_BASE_URL,
+    api_key=OLLAMA_API_KEY,
+)
 
 _embedder = None
 dimension = 384 # Output dimension of all-MiniLM-L6-v2
@@ -62,9 +63,13 @@ class RAGStore:
                 temperature=0.3
             )
         except Exception as e:
-            print(f"[RAG Fallback] Query with {model} failed ({e}), falling back to qwen2.5:3b", flush=True)
+            print(
+                f"[RAG Fallback] Query with {model} failed ({e}), "
+                f"falling back to {OLLAMA_MODEL}",
+                flush=True,
+            )
             response = client.chat.completions.create(
-                model="qwen2.5:3b",
+                model=OLLAMA_MODEL,
                 messages=[
                     {"role": "system", "content": "You answer questions accurately based only on the provided context."},
                     {"role": "user", "content": prompt}

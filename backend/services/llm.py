@@ -1,20 +1,22 @@
-import os
 import json
 import re
 import requests
 from openai import OpenAI
 
-# ---------------------------------------------------------------------------
-# Ollama configuration
-# ---------------------------------------------------------------------------
-OLLAMA_CHAT_URL = os.getenv("OLLAMA_CHAT_URL", "http://localhost:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:9b")
+from config import (
+    OLLAMA_API_KEY,
+    OLLAMA_BASE_URL,
+    OLLAMA_CHAT_URL,
+    OLLAMA_MODEL,
+)
 
-# Kept only because other modules (charts.py, rag.py) may still rely on an
-# OpenAI-compatible client being importable from here.
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
-client = OpenAI(base_url=OLLAMA_BASE_URL, api_key=OLLAMA_API_KEY)
+client = OpenAI(
+    base_url=OLLAMA_BASE_URL,
+    api_key=OLLAMA_API_KEY,
+)
+
+from services.thermal_agent import thermal_agent
+from services.cleaner import clean_markdown_notes, sanitize_mermaid
 
 from services.thermal_agent import thermal_agent
 from services.cleaner import clean_markdown_notes, sanitize_mermaid
@@ -110,7 +112,7 @@ def generate_notes(transcript: str) -> str:
     model = get_model_name()
     print(
         f"[Notes] Model={model}; input characters={len(prompt)}; "
-        "context window=16384; output limit=4096",
+        "context window=16384; output limit=8192",
         flush=True,
     )
 

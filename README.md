@@ -191,7 +191,7 @@ python -m venv venv
 # source venv/bin/activate  # On Linux / macOS
 
 # Install dependencies
-pip install fastapi uvicorn sqlalchemy pydantic yt-dlp ffmpeg-python faster-whisper opencv-python easyocr scenedetect sentence-transformers faiss-cpu openai psutil numpy
+pip install -r requirements.txt
 
 # Start FastAPI server
 $env:PYTHONIOENCODING="utf-8"
