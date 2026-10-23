@@ -87,8 +87,8 @@ def process_video_task(url: str):
         db.commit()
         db.refresh(new_lecture)
         
-        # Step 4: Notes, Diagrams, Quiz via LM Studio
-        print("[4/4] Generating notes, diagrams, and quiz via LM Studio...", flush=True)
+        # Step 4: Notes, Diagrams, Quiz via Ollama
+        print("[4/4] Generating notes, diagrams, and quiz via Ollama...", flush=True)
         notes_content = generate_notes(full_transcript)
         print("      Notes generated!", flush=True)
         

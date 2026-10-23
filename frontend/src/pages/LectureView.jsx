@@ -181,8 +181,8 @@ export default function LectureView() {
         title={lecture?.title || `Lecture #${id} Summary`}
         subtitle={
           lecture?.duration_sec
-            ? `Duration: ${formatDuration(lecture.duration_sec)} • Generated via Whisper ASR & LM Studio`
-            : "Generated via Whisper ASR & LM Studio"
+            ? `Duration: ${formatDuration(lecture.duration_sec)} • Generated via Whisper ASR & Ollama`
+            : "Generated via Whisper ASR & Ollama"
         }
         badge={
           <Badge variant="brand" size="sm">

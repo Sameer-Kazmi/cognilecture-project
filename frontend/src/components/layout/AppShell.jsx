@@ -94,7 +94,7 @@ export default function AppShell({ children }) {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>AI Lecture Video Analyzer &copy; {new Date().getFullYear()}</span>
           <span className="text-slate-400 text-[11px]">
-            Whisper ASR • LM Studio LLM • FAISS RAG • ACPI Thermal RL Governor
+            Whisper ASR • Ollama LLM • FAISS RAG • ACPI Thermal RL Governor
           </span>
         </div>
       </footer>
