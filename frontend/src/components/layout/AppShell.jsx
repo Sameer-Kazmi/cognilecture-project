@@ -8,7 +8,7 @@ export default function AppShell({ children }) {
   useEffect(() => {
     const checkHealth = async () => {
       try {
-        await api.get("/system/thermal");
+        await api.get("/health");
         setBackendOnline(true);
       } catch (err) {
         setBackendOnline(false);

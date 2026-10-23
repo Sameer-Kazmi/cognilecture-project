@@ -15,9 +15,6 @@ openai
 psutil
 numpy
 matplotlib
-passlib[bcrypt]
-bcrypt==4.0.1
-PyJWT
 
 requests
 

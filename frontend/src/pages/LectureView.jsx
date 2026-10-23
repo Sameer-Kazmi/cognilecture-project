@@ -9,7 +9,7 @@ import ChatWidget from "../components/ChatWidget";
 import MarkdownRenderer from "../components/MarkdownRenderer";
 import Spinner from "../components/ui/Spinner";
 import EmptyState from "../components/ui/EmptyState";
-import api from "../api/client";
+import api, { API_BASE_URL } from "../api/client";
 
 mermaid.initialize({ startOnLoad: false, theme: "default" });
 
@@ -137,7 +137,7 @@ export default function LectureView() {
   }, [note, id, diagramCollapsed]);
 
   const handleExportPDF = () => {
-    window.open(`http://localhost:8000/lectures/${id}/export`, "_blank");
+    window.open(`${API_BASE_URL}/lectures/${id}/export`, "_blank");
   };
 
   const formatDuration = (seconds) => {

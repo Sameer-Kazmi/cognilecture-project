@@ -6,19 +6,17 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME_PATH = process.env.CHROME_PATH;
+
+if (!CHROME_PATH) {
+  throw new Error(
+    "Set CHROME_PATH to your Chrome or Chromium executable before running this script."
+  );
+}
 const OUTPUT_DIR = path.resolve(__dirname, '..', 'screenshots');
-const ARTIFACT_DIR = 'C:\\Users\\ramst\\.gemini\\antigravity\\brain\\deeb1d0a-1b7a-452a-aa28-05eb1932c137\\screenshots';
 
 if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-if (!fs.existsSync(ARTIFACT_DIR)) fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
-function copyToArtifact(fileName) {
-  const src = path.join(OUTPUT_DIR, fileName);
-  const dst = path.join(ARTIFACT_DIR, fileName);
-  fs.copyFileSync(src, dst);
-  console.log(`[Copied] ${fileName}`);
-}
 
 async function run() {
   console.log('Launching browser for screenshot capture...');
@@ -47,7 +45,6 @@ async function run() {
     
     const fig3Path = path.join(OUTPUT_DIR, 'Figure_3_Dashboard_URL_Submission.png');
     await page.screenshot({ path: fig3Path, fullPage: false });
-    copyToArtifact('Figure_3_Dashboard_URL_Submission.png');
 
     // ----------------------------------------------------
     // Figure 4: Processed lecture card
@@ -63,7 +60,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig4Path });
     }
-    copyToArtifact('Figure_4_Processed_Lecture_Card.png');
 
     // ----------------------------------------------------
     // Figure 8: Power Governor (normal and simulated critical mode)
@@ -89,7 +85,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig8NormalPath });
     }
-    copyToArtifact('Figure_8_Power_Governor_Normal.png');
 
     // Trigger critical battery
     console.log('Triggering simulated critical battery mode...');
@@ -107,7 +102,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig8CritPath });
     }
-    copyToArtifact('Figure_8_Power_Governor_Critical.png');
 
     // Reset power state
     await fetch('http://127.0.0.1:8000/system/power/simulate-discharge', {
@@ -134,7 +128,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig9NormalPath });
     }
-    copyToArtifact('Figure_9_Thermal_Governor_Normal.png');
 
     // Trigger spike mode
     console.log('Triggering simulated thermal spike (82.5 C)...');
@@ -152,7 +145,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig9SpikePath });
     }
-    copyToArtifact('Figure_9_Thermal_Governor_Spike.png');
 
     // Reset thermal spike
     await fetch('http://127.0.0.1:8000/system/thermal/simulate-spike', {
@@ -170,7 +162,6 @@ async function run() {
 
     const fig5Path = path.join(OUTPUT_DIR, 'Figure_5_Notes_Diagram_View.png');
     await page.screenshot({ path: fig5Path, fullPage: false });
-    copyToArtifact('Figure_5_Notes_Diagram_View.png');
 
     // ----------------------------------------------------
     // Figure 7: Lecture chat exchange
@@ -194,7 +185,6 @@ async function run() {
     } else {
       await page.screenshot({ path: fig7Path, fullPage: false });
     }
-    copyToArtifact('Figure_7_Lecture_Chat_Exchange.png');
 
     // ----------------------------------------------------
     // Figure 6: Quiz view
@@ -212,7 +202,6 @@ async function run() {
 
     const fig6Path = path.join(OUTPUT_DIR, 'Figure_6_Quiz_View.png');
     await page.screenshot({ path: fig6Path, fullPage: false });
-    copyToArtifact('Figure_6_Quiz_View.png');
 
     // ----------------------------------------------------
     // Figure 10: Exported PDF
@@ -225,7 +214,6 @@ async function run() {
 
     const fig10Path = path.join(OUTPUT_DIR, 'Figure_10_Exported_PDF.png');
     await page.screenshot({ path: fig10Path, fullPage: false });
-    copyToArtifact('Figure_10_Exported_PDF.png');
 
     console.log('ALL FIGURES CAPTURED SUCCESSFULLY!');
   } finally {
