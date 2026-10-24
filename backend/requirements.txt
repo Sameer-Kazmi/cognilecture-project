@@ -15,9 +15,7 @@ openai
 psutil
 numpy
 matplotlib
-torch
-passlib[bcrypt]
-bcrypt==4.0.1
-PyJWT
 
 requests
+
+python-dotenv

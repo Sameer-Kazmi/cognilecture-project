@@ -1,8 +1,9 @@
-import os
 from faster_whisper import WhisperModel
 
 # Use "base" by default for 4x faster CPU speed with high accuracy, or customize via .env
-MODEL_SIZE = os.getenv("WHISPER_MODEL", "base")
+from config import WHISPER_MODEL
+
+MODEL_SIZE = WHISPER_MODEL
 
 _whisper_model = None
 

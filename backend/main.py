@@ -87,8 +87,8 @@ def process_video_task(url: str):
         db.commit()
         db.refresh(new_lecture)
         
-        # Step 4: Notes, Diagrams, Quiz via LM Studio
-        print("[4/4] Generating notes, diagrams, and quiz via LM Studio...", flush=True)
+        # Step 4: Notes, Diagrams, Quiz via Ollama
+        print("[4/4] Generating notes, diagrams, and quiz via Ollama...", flush=True)
         notes_content = generate_notes(full_transcript)
         print("      Notes generated!", flush=True)
         
@@ -230,89 +230,53 @@ def toggle_physical_stress(request: PhysicalStressRequest):
         "physical_stress_active": active
     }
 
-
-from services.biometric_adaptive import biometric_engine
-from services.webcam_ppg import webcam_ppg
-
-class BiometricSimulationRequest(BaseModel):
-    state: str # "LIVE", "LOW_STRESS", "NORMAL", "HIGH_STRESS"
-
-class BiometricCameraRequest(BaseModel):
-    enabled: bool
+from typing import Literal
 
 class RegenerateQuizRequest(BaseModel):
-    difficulty: str | None = None # "easy", "medium", "hard" or None (auto-detect from biometrics)
+    difficulty: Literal["easy", "medium", "hard"]
 
-@app.get("/system/biometrics")
-def get_biometric_telemetry():
-    """
-    Returns real-time biometric telemetry. Heart rate is measured live from the
-    webcam via rPPG when available (emulated fallback otherwise); GSR and EEG
-    channels are emulated and labelled as such in sensor_sources.
-    """
-    return biometric_engine.evaluate_biometrics()
-
-@app.post("/system/biometrics/camera")
-def set_biometric_camera(request: BiometricCameraRequest):
-    """
-    Enables/disables the webcam rPPG heart-rate reader. Frames are processed
-    in memory only (per-frame face-region colour averages) and never stored.
-    """
-    if request.enabled:
-        webcam_ppg.enable()
-        message = "Webcam rPPG reader enabled - allow a few seconds to warm up"
-    else:
-        webcam_ppg.disable()
-        message = "Webcam rPPG reader disabled - emulated heart rate active"
-    return {
-        "message": message,
-        "ppg": webcam_ppg.reading()
-    }
-
-@app.post("/system/biometrics/simulate")
-def set_biometric_simulation(request: BiometricSimulationRequest):
-    """
-    Switches the biometric sensor mode. "LIVE" uses the real webcam heart-rate
-    reading; LOW_STRESS / NORMAL / HIGH_STRESS are full sensor-emulation demo
-    states for testing dynamic question paper adaptation without wearables.
-    """
-    biometric_engine.set_simulation_state(request.state)
-    return {
-        "message": f"Biometric state switched to: {request.state}",
-        "telemetry": biometric_engine.evaluate_biometrics()
-    }
-
-@app.post("/lectures/{lecture_id}/quiz/adapt")
-def adapt_lecture_quiz(lecture_id: int, request: RegenerateQuizRequest, db: Session = Depends(get_db)):
-    """
-    Dynamically generates or adapts the practice question paper difficulty
-    based on the student's physical cognitive load and stress state.
-    """
-    lecture = db.query(models.Lecture).filter(models.Lecture.id == lecture_id).first()
+@app.post("/lectures/{lecture_id}/quiz/regenerate")
+def regenerate_lecture_quiz(
+    lecture_id: int,
+    request: RegenerateQuizRequest,
+    db: Session = Depends(get_db),
+):
+    """Regenerate the quiz at the requested difficulty."""
+    lecture = (
+        db.query(models.Lecture)
+        .filter(models.Lecture.id == lecture_id)
+        .first()
+    )
     if not lecture:
         raise HTTPException(status_code=404, detail="Lecture not found")
 
-    bio_status = biometric_engine.evaluate_biometrics()
-    target_diff = request.difficulty or bio_status["recommended_difficulty"]
+    difficulty = request.difficulty
+    quiz_json = generate_quiz(
+        lecture.transcript,
+        difficulty=difficulty,
+    )
 
-    # Generate new quiz tailored to cognitive load
-    quiz_json = generate_quiz(lecture.transcript, difficulty=target_diff)
+    existing_quiz = (
+        db.query(models.Quiz)
+        .filter(models.Quiz.lecture_id == lecture_id)
+        .first()
+    )
 
-    existing_quiz = db.query(models.Quiz).filter(models.Quiz.lecture_id == lecture_id).first()
     if existing_quiz:
         existing_quiz.questions = quiz_json
     else:
-        existing_quiz = models.Quiz(lecture_id=lecture_id, questions=quiz_json)
+        existing_quiz = models.Quiz(
+            lecture_id=lecture_id,
+            questions=quiz_json,
+        )
         db.add(existing_quiz)
 
     db.commit()
     db.refresh(existing_quiz)
 
     return {
-        "message": f"Quiz paper dynamically adapted to '{target_diff}' difficulty",
-        "difficulty": target_diff,
-        "biometrics": bio_status,
-        "quiz": existing_quiz
+        "difficulty": difficulty,
+        "quiz": existing_quiz,
     }
 
 

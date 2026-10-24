@@ -7,6 +7,11 @@ import threading
 import psutil
 import numpy as np
 from typing import Dict, Any, List
+from config import (
+    OLLAMA_MODEL,
+    OLLAMA_COMPACT_MODEL,
+    OLLAMA_MODELS_URL,
+)
 
 # Thermal threshold definitions in Celsius
 TEMP_SAFE_THRESHOLD = 60.0
@@ -176,7 +181,11 @@ class ThermalRLAgent:
     Reinforcement Learning (Q-learning) Agent that monitors physical thermal state
     and dynamically selects between configured Ollama model tiers.
     """
-    def __init__(self, full_model="qwen2.5:3b", quantized_model="qwen2.5:0.5b-instruct"):
+    def __init__(
+        self,
+        full_model=OLLAMA_MODEL,
+        quantized_model=OLLAMA_COMPACT_MODEL,
+    ):
         self.sensor = HardwareThermalSensor()
         self.full_model = full_model
         self.quantized_model = quantized_model
@@ -214,14 +223,14 @@ class ThermalRLAgent:
 
         if chosen_action == 0:
             selected_model = self.full_model
-            model_tier = "PRIMARY (qwen2.5:3b)"
+            model_tier = f"PRIMARY ({self.full_model})"
         else:
-            model_tier = "COMPACT (qwen2.5:0.5b-instruct)"
+            model_tier = f"COMPACT ({self.quantized_model})"
             selected_model = self.quantized_model
             # Verify if quantized_model is actually loaded/available in Ollama
             try:
                 import urllib.request
-                req = urllib.request.Request("http://localhost:11434/v1/models")
+                req = urllib.request.Request(OLLAMA_MODELS_URL)
                 with urllib.request.urlopen(req, timeout=0.5) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                     available = [m.get("id") for m in data.get("data", [])]

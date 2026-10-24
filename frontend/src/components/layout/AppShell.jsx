@@ -8,7 +8,7 @@ export default function AppShell({ children }) {
   useEffect(() => {
     const checkHealth = async () => {
       try {
-        await api.get("/system/thermal");
+        await api.get("/health");
         setBackendOnline(true);
       } catch (err) {
         setBackendOnline(false);
@@ -41,7 +41,7 @@ export default function AppShell({ children }) {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium hidden md:block">
-                On-Device Speech ASR • RL Thermal Governor • Biometric Quiz
+                On-Device Speech ASR • RL Thermal Governor • Quiz Difficulty Controls
               </p>
             </div>
           </Link>
@@ -94,7 +94,7 @@ export default function AppShell({ children }) {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>AI Lecture Video Analyzer &copy; {new Date().getFullYear()}</span>
           <span className="text-slate-400 text-[11px]">
-            Whisper ASR • LM Studio LLM • FAISS RAG • ACPI Thermal RL Governor
+            Whisper ASR • Ollama LLM • FAISS RAG • ACPI Thermal RL Governor
           </span>
         </div>
       </footer>

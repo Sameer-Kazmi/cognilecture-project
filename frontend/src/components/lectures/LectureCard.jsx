@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../api/client";
 import React from "react";
 import { Link } from "react-router-dom";
 import Badge from "../ui/Badge";
@@ -13,7 +14,7 @@ export default function LectureCard({ lecture }) {
 
   const handleExportPDF = (e) => {
     e.preventDefault();
-    window.open(`http://localhost:8000/lectures/${lecture.id}/export`, "_blank");
+    window.open(`${API_BASE_URL}/lectures/${lecture.id}/export`, "_blank");
   };
 
   return (

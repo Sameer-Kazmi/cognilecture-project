@@ -1,4 +1,3 @@
-import os
 import matplotlib.pyplot as plt
 import io
 import base64
@@ -7,10 +6,12 @@ import re
 from openai import OpenAI
 from services.llm import get_model_name, _extract_text_content
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
+from config import OLLAMA_BASE_URL, OLLAMA_API_KEY
 
-client = OpenAI(base_url=OLLAMA_BASE_URL, api_key=OLLAMA_API_KEY)
+client = OpenAI(
+    base_url=OLLAMA_BASE_URL,
+    api_key=OLLAMA_API_KEY,
+)
 
 def extract_and_plot_trends(transcript: str) -> str:
     prompt = f"""

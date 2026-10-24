@@ -1,16 +1,51 @@
-# React + Vite
+# CogniLecture — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+CogniLecture is an AI-powered lecture learning application that converts
+educational videos into structured study materials through an interactive
+web interface.
 
-Currently, two official plugins are available:
+The frontend is built with React and Vite and communicates with the
+FastAPI backend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Submit lecture video links for processing.
+- View generated study notes and diagrams.
+- Practice quizzes at different difficulty levels.
+- Ask follow-up questions about lecture content.
+- View backend and system telemetry.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Requirements
 
-## Expanding the Oxlint configuration
+- Node.js and npm
+- The CogniLecture backend running
+- Ollama running with the configured language model
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Setup
+
+Install dependencies:
+
+    npm install
+
+Start the development server:
+
+    npm run dev
+
+Build the production frontend:
+
+    npm run build
+
+## Backend Configuration
+
+The API base URL is configured in `src/api/client.js`.
+
+To customize it, set `VITE_API_BASE_URL` in a frontend `.env` file.
+See `.env.example` for the configuration format.
+
+## Project Structure
+
+- `src/components/` — Reusable UI components
+- `src/pages/` — Application pages
+- `src/api/` — API client configuration
+- `src/hooks/` — Reusable React hooks
+- `scripts/` — Development and screenshot utilities

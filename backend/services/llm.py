@@ -1,20 +1,22 @@
-import os
 import json
 import re
 import requests
 from openai import OpenAI
 
-# ---------------------------------------------------------------------------
-# Ollama configuration
-# ---------------------------------------------------------------------------
-OLLAMA_CHAT_URL = os.getenv("OLLAMA_CHAT_URL", "http://localhost:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:9b")
+from config import (
+    OLLAMA_API_KEY,
+    OLLAMA_BASE_URL,
+    OLLAMA_CHAT_URL,
+    OLLAMA_MODEL,
+)
 
-# Kept only because other modules (charts.py, rag.py) may still rely on an
-# OpenAI-compatible client being importable from here.
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
-client = OpenAI(base_url=OLLAMA_BASE_URL, api_key=OLLAMA_API_KEY)
+client = OpenAI(
+    base_url=OLLAMA_BASE_URL,
+    api_key=OLLAMA_API_KEY,
+)
+
+from services.thermal_agent import thermal_agent
+from services.cleaner import clean_markdown_notes, sanitize_mermaid
 
 from services.thermal_agent import thermal_agent
 from services.cleaner import clean_markdown_notes, sanitize_mermaid
@@ -22,15 +24,18 @@ from services.cleaner import clean_markdown_notes, sanitize_mermaid
 
 def get_model_name() -> str:
     """
-    Dynamically governs model selection via Reinforcement Learning agent
-    based on physical hardware temperature.
+    Select an Ollama model using the thermal agent's current state.
+
+    The current temperature value is estimated rather than read from a
+    hardware temperature sensor. The agent selects between the configured
+    primary and compact Ollama models.
     """
     decision = thermal_agent.select_model()
     model = decision["selected_model"]
     temp = decision["telemetry"]["primary_temp_c"]
     risk = decision["telemetry"]["throttling_risk"]
     print(
-        f"[Thermal RL Governor] Hardware Temp: {temp} C | Status: {risk} | "
+        f"[Thermal Model Selector] Estimated Temp: {temp} C | Status: {risk} | "
         f"Dispatched: {model} ({decision['model_tier']})",
         flush=True,
     )
@@ -110,7 +115,7 @@ def generate_notes(transcript: str) -> str:
     model = get_model_name()
     print(
         f"[Notes] Model={model}; input characters={len(prompt)}; "
-        "context window=16384; output limit=4096",
+        "context window=16384; output limit=8192",
         flush=True,
     )
 
@@ -157,18 +162,21 @@ def generate_diagrams(transcript: str) -> str:
 
 def generate_quiz(transcript: str, difficulty: str = "medium") -> str:
     difficulty_instructions = {
-        "easy": (
-            "Target Difficulty: BEGINNER / FOUNDATIONAL (High Student Stress Mitigation). "
-            "Focus on direct recall, basic definitions, clear distinguishing facts, and encouraging questions."
-        ),
-        "medium": (
-            "Target Difficulty: INTERMEDIATE (Balanced Cognitive Load). "
-            "Focus on understanding core mechanics, comparisons, and typical use cases."
-        ),
-        "hard": (
-            "Target Difficulty: ADVANCED / CHALLENGING (Optimal Student Focus). "
-            "Focus on deep analytical reasoning, edge cases, trade-offs, and critical problem solving."
-        ),
+    "easy": (
+        "Target Difficulty: BEGINNER / FOUNDATIONAL. "
+        "Focus on direct recall, basic definitions, clear distinguishing facts, "
+        "and straightforward questions."
+    ),
+    "medium": (
+        "Target Difficulty: INTERMEDIATE. "
+        "Focus on understanding core concepts, comparisons, explanations, "
+        "and typical use cases."
+    ),
+    "hard": (
+        "Target Difficulty: ADVANCED / CHALLENGING. "
+        "Focus on deeper analytical reasoning, edge cases, trade-offs, "
+        "and multi-step problem solving."
+    ),
     }
     diff_note = difficulty_instructions.get(
         difficulty.lower(), difficulty_instructions["medium"]
